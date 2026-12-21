@@ -5,7 +5,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-Typed [Vercel SWR v2](https://swr.vercel.app/) key factories, fetchers, React hooks, and live Hyperliquid `useSWRSubscription` WebSocket adapters for [Hyperliquid](https://docs.siebly.com/hyperliquid/) perpetuals and 10 crypto exchanges. Zero API keys required for public market data.
+Typed [Vercel SWR v2](https://swr.vercel.app/) key factories, fetchers, React hooks, `preload` helpers, cache key matchers, market-data analytics, and live Hyperliquid `useSWRSubscription` WebSocket adapters for [Hyperliquid](https://docs.siebly.com/hyperliquid/) perpetuals and 10 crypto exchanges. Zero API keys required for public market data.
 
 Built on the 10 active TypeScript exchange SDKs maintained by [Siebly](https://siebly.io) ([siebly.com](https://siebly.com) | [docs.siebly.com](https://docs.siebly.com/)), with lazy per-exchange REST client caching, strict input validation, exchange deduplication, and per-venue timeout isolation.
 
@@ -15,8 +15,11 @@ Built on the 10 active TypeScript exchange SDKs maintained by [Siebly](https://s
 React UI / Server Fetcher
   |
   +--> cryptoSwrKeys.*                (typed SWR v2 tuple key factories)
+  +--> matchOrderBookKeys / matchSpreadKeys / matchHyperliquidKeys (global mutate matchers)
+  +--> preloadOrderBook / preloadCrossExchangeSpread / preloadHyperliquidPerps (SWR v2 preload)
   +--> useOrderBook / useCrossExchangeSpread / useHyperliquidPerps / ...
   +--> useHyperliquidMidsStream / useHyperliquidL2BookStream (swr/subscription)
+  +--> swr-crypto-market-hooks/analytics (book imbalance, venue ranking, funding extremes, VWAP)
   |
   v
 src/clients.ts (lazy per-exchange public Siebly REST client cache)
@@ -49,44 +52,68 @@ Full SDK guides and reference docs: [docs.siebly.com](https://docs.siebly.com/) 
 ## Quick Start
 
 ```bash
+npm install swr-crypto-market-hooks swr
+```
+
+Or run the repository locally:
+
+```bash
 git clone https://github.com/harbourlark/swr-crypto-market-hooks.git
 cd swr-crypto-market-hooks
 npm install
 npm run typecheck
+npm run build
+npm test
 npm run smoke
 ```
 
-The live smoke suite verifies all 10 exchanges against mainnet, confirms lazy client cache reuse, checks input validation, and opens and cleanly tears down live Hyperliquid `allMids` and `l2Book` WebSocket subscriptions.
+`npm test` runs the zero-network `node:test` unit suite. `npm run smoke` verifies all 10 exchanges against mainnet, confirms lazy client cache reuse, checks input validation, and opens and cleanly tears down live Hyperliquid `allMids` and `l2Book` WebSocket subscriptions.
 
-## React Hooks (`swr-crypto-market-hooks/react`)
+## React Hooks, Preload, and Targeted Cache Revalidation (`swr-crypto-market-hooks/react`)
 
-Wrap your tree with `CryptoSwrProvider` to apply sensible market-data SWR defaults (`dedupingInterval: 2000`, `keepPreviousData: true`, `revalidateOnFocus: false`, `revalidateOnReconnect: true`), then consume REST hooks and live Hyperliquid WebSocket hooks:
+Wrap your tree with `CryptoSwrProvider` to apply sensible market-data SWR defaults (`dedupingInterval: 2000`, `keepPreviousData: true`, `revalidateOnFocus: false`, `revalidateOnReconnect: true`), then consume REST hooks, live Hyperliquid WebSocket hooks, `preload` helpers, and `mutate` key matchers:
 
 ```tsx
+import { useSWRConfig } from 'swr';
 import {
   CryptoSwrProvider,
+  matchOrderBookKeys,
+  preloadOrderBook,
   useCrossExchangeSpread,
   useHyperliquidL2BookStream,
   useHyperliquidMidsStream,
   useHyperliquidPerps,
 } from 'swr-crypto-market-hooks/react';
+import { computeBookImbalance, rankCrossExchangeVenues } from 'swr-crypto-market-hooks/analytics';
 
 function MarketBoard() {
+  const { mutate } = useSWRConfig();
   const { data: spread } = useCrossExchangeSpread('BTC');
   const { data: perps } = useHyperliquidPerps(10);
   const { data: mids } = useHyperliquidMidsStream(['BTC', 'ETH', 'SOL', 'HYPE']);
   const { data: liveBook } = useHyperliquidL2BookStream('BTC', 10);
 
+  const ranked = spread ? rankCrossExchangeVenues(spread) : null;
+  const imbalance = liveBook ? computeBookImbalance(liveBook, 5) : null;
+
   return (
     <section>
       <h2>BTC Cross-Exchange Spread ({spread?.tickers.length ?? 0}/10 venues)</h2>
       <p>
-        Best bid: {spread?.bestBidExchange} @ {spread?.bestBidPrice} | Best ask:{' '}
-        {spread?.bestAskExchange} @ {spread?.bestAskPrice}
+        Tightest venue: {ranked?.tightestSpread[0]?.exchange ?? '-'} | Median mid:{' '}
+        {ranked?.medianMidPrice ?? '-'}
       </p>
       <p>Live Hyperliquid BTC mid: {mids?.mids.BTC ?? 'connecting...'}</p>
-      <p>Live Hyperliquid L2 spread: {liveBook?.spreadBps ?? '-'} bps</p>
+      <p>
+        Live Hyperliquid L2 spread: {liveBook?.spreadBps ?? '-'} bps ({imbalance?.bias ?? '-'})
+      </p>
       <p>Top Hyperliquid perp by OI: {perps?.[0]?.coin}</p>
+      <button
+        onMouseEnter={() => void preloadOrderBook('hyperliquid', 'ETH', 10)}
+        onClick={() => void mutate(matchOrderBookKeys({ exchange: 'hyperliquid' }))}
+      >
+        Refresh Hyperliquid Books
+      </button>
     </section>
   );
 }
@@ -100,39 +127,36 @@ export function App() {
 }
 ```
 
-## Framework-Agnostic Key Factories, Fetchers, and Subscriptions
+## Pure Market-Data Analytics (`swr-crypto-market-hooks/analytics`)
 
-The root entry point (`swr-crypto-market-hooks`) has no runtime React dependency and works in Node.js scripts, API routes, and server prefetching:
+Import analytics directly from `swr-crypto-market-hooks/analytics` (or from the root entry point) with zero React runtime dependency:
 
 ```ts
+import { fetchCrossExchangeSpread, fetchHyperliquidPerps } from 'swr-crypto-market-hooks';
 import {
-  cryptoSwrKeys,
-  fetchCrossExchangeSpread,
-  fetchHyperliquidCandles,
-  fetchOrderBookByKey,
-  publicClientCacheSize,
-} from 'swr-crypto-market-hooks';
+  rankCrossExchangeVenues,
+  summarizeHyperliquidFunding,
+} from 'swr-crypto-market-hooks/analytics';
 
-const key = cryptoSwrKeys.orderBook('hyperliquid', 'BTC', 10);
-const book = await fetchOrderBookByKey(key);
+const [spread, perps] = await Promise.all([
+  fetchCrossExchangeSpread('BTC', { timeoutMs: 8_000 }),
+  fetchHyperliquidPerps({ limit: 50 }),
+]);
 
-const spread = await fetchCrossExchangeSpread('ETH', {
-  exchanges: ['hyperliquid', 'binance', 'bybit', 'okx', 'coinbase'],
-  timeoutMs: 8_000,
-});
+const ranked = rankCrossExchangeVenues(spread);
+const funding = summarizeHyperliquidFunding(perps, 5);
 
-const candles = await fetchHyperliquidCandles('BTC', '1h', 24);
 console.log({
-  hlSpreadBps: book.spreadBps,
-  venuesResponded: spread.tickers.length,
-  candles: candles.length,
-  cachedClients: publicClientCacheSize(),
+  tightestVenue: ranked.tightestSpread[0]?.exchange,
+  medianMidPrice: ranked.medianMidPrice,
+  highestPositiveFunding: funding.highestPositiveFunding[0]?.coin,
+  totalOpenInterestUsd: funding.totalOpenInterestUsd,
 });
 ```
 
 ## API Surface
 
-### Keys (`cryptoSwrKeys`)
+### Keys (`cryptoSwrKeys`) and Cache Matchers (`src/cache.ts`)
 - `cryptoSwrKeys.exchangeCatalog()`
 - `cryptoSwrKeys.orderBook(exchange, symbol, depth?)`
 - `cryptoSwrKeys.spread(symbol, exchanges?)` (deduplicates and sorts exchange IDs for stable cache keys)
@@ -141,6 +165,7 @@ console.log({
 - `cryptoSwrKeys.hyperliquidAccount(address)`
 - `cryptoSwrKeys.hyperliquidMids(coins?)`
 - `cryptoSwrKeys.hyperliquidL2Book(coin, depth?)`
+- `isCryptoSwrKey(key)`, `matchOrderBookKeys(filter?)`, `matchSpreadKeys(symbol?)`, `matchHyperliquidKeys(scope?)`
 
 ### Fetchers and Utilities
 - `fetchOrderBook(exchange, symbol, depth?)`
@@ -151,16 +176,17 @@ console.log({
 - `getPublicClient(exchange)`, `getHyperliquidClient()`, `publicClientCacheSize()`, `clearClientCache()`
 - `subscribeHyperliquidMids(options?)`, `subscribeHyperliquidL2Book(options?)`
 
-### React Hooks (`/react`)
+### Analytics (`/analytics`)
+- `computeBookImbalance(book, levels?)`
+- `rankCrossExchangeVenues(snapshot)`
+- `summarizeHyperliquidFunding(perps, topN?)`
+- `summarizeCandles(candles)`
+
+### React Hooks and Preload Helpers (`/react`)
 - `CryptoSwrProvider`, `cryptoSwrDefaults`
-- `useExchangeCatalog`
-- `useOrderBook`
-- `useCrossExchangeSpread`
-- `useHyperliquidPerps`
-- `useHyperliquidCandles`
-- `useHyperliquidAccount`
-- `useHyperliquidMidsStream`
-- `useHyperliquidL2BookStream`
+- `useExchangeCatalog`, `useOrderBook`, `useCrossExchangeSpread`, `useHyperliquidPerps`, `useHyperliquidCandles`, `useHyperliquidAccount`
+- `useHyperliquidMidsStream`, `useHyperliquidL2BookStream`
+- `preloadOrderBook`, `preloadCrossExchangeSpread`, `preloadHyperliquidPerps`, `preloadHyperliquidCandles`, `preloadHyperliquidAccount`
 
 ## Security and API Key Hygiene
 

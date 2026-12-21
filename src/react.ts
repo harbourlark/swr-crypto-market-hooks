@@ -1,6 +1,6 @@
 import type { CandleInterval } from '@siebly/hyperliquid-api';
 import { createElement, type ReactNode } from 'react';
-import useSWR, { SWRConfig, type SWRConfiguration, type SWRResponse } from 'swr';
+import useSWR, { preload, SWRConfig, type SWRConfiguration, type SWRResponse } from 'swr';
 import useSWRSubscription, { type SWRSubscriptionResponse } from 'swr/subscription';
 import {
   fetchCrossExchangeSpreadByKey,
@@ -139,4 +139,51 @@ export function useHyperliquidL2BookStream(
   );
 }
 
+/** Prefetches a venue order book into SWR's preload cache (e.g. on hover or route transition). */
+export function preloadOrderBook(
+  exchange: ExchangeId,
+  symbol: string,
+  depth = 10,
+): Promise<NormalizedOrderBook> {
+  return preload(cryptoSwrKeys.orderBook(exchange, symbol, depth), fetchOrderBookByKey);
+}
+
+/** Prefetches a cross-exchange spread snapshot into SWR's preload cache. */
+export function preloadCrossExchangeSpread(
+  symbol: string,
+  exchanges: ReadonlyArray<ExchangeId> = ALL_EXCHANGES,
+): Promise<CrossExchangeSpreadSnapshot> {
+  return preload(cryptoSwrKeys.spread(symbol, exchanges), fetchCrossExchangeSpreadByKey);
+}
+
+/** Prefetches Hyperliquid perpetual markets into SWR's preload cache. */
+export function preloadHyperliquidPerps(limit = 20): Promise<HyperliquidPerp[]> {
+  return preload(cryptoSwrKeys.hyperliquidPerps(limit), fetchHyperliquidPerpsByKey);
+}
+
+/** Prefetches Hyperliquid OHLCV candles into SWR's preload cache. */
+export function preloadHyperliquidCandles(
+  coin: string,
+  interval: CandleInterval = '1h',
+  limit = 24,
+): Promise<Candle[]> {
+  return preload(cryptoSwrKeys.hyperliquidCandles(coin, interval, limit), fetchHyperliquidCandlesByKey);
+}
+
+/** Prefetches a Hyperliquid clearinghouse account if the address is valid; returns null otherwise. */
+export function preloadHyperliquidAccount(
+  address: string | undefined,
+): Promise<HyperliquidAccount> | null {
+  if (address === undefined || !isHyperliquidAddress(address)) return null;
+  return preload(cryptoSwrKeys.hyperliquidAccount(address), fetchHyperliquidAccountByKey);
+}
+
 export { cryptoSwrKeys } from './keys.js';
+export {
+  isCryptoSwrKey,
+  matchHyperliquidKeys,
+  matchOrderBookKeys,
+  matchSpreadKeys,
+  type HyperliquidKeyScope,
+  type OrderBookKeyFilter,
+} from './cache.js';

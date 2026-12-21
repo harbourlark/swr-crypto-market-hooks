@@ -29,3 +29,5 @@ export {
 export * from './keys.js';
 export * from './fetchers.js';
 export * from './streams.js';
+export * from './cache.js';
+export * from './analytics.js';
