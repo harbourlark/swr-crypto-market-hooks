@@ -15,12 +15,9 @@ import type {
   SpreadKey,
 } from './keys.js';
 import type { ExchangeInfo } from './types.js';
+import { assertValidAddress, isHyperliquidAddress } from './validation.js';
 
-const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
-
-export function isHyperliquidAddress(value: string): boolean {
-  return ADDRESS_PATTERN.test(value);
-}
+export { isHyperliquidAddress };
 
 /** Static catalogue of the 10 supported exchanges and the Siebly SDK behind each one. */
 export async function getExchangeCatalog(_key?: ExchangeCatalogKey): Promise<ReadonlyArray<ExchangeInfo>> {
@@ -44,8 +41,5 @@ export function fetchHyperliquidCandlesByKey([, , , coin, interval, limit]: Hype
 }
 
 export async function fetchHyperliquidAccountByKey([, , , address]: HyperliquidAccountKey) {
-  if (!isHyperliquidAddress(address)) {
-    throw new Error(`Invalid Hyperliquid address: ${address}`);
-  }
-  return fetchHyperliquidAccount(address);
+  return fetchHyperliquidAccount(assertValidAddress(address));
 }

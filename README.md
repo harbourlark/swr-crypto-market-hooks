@@ -1,71 +1,66 @@
 # swr-crypto-market-hooks
 
-Typed [Vercel SWR](https://swr.vercel.app/) v2 toolkit for crypto market data in TypeScript: SWR tuple key factories, typed fetchers, React hooks, and `swr/subscription` adapters that stream live Hyperliquid WebSocket data straight into React state. It covers Hyperliquid perpetuals and 10 exchanges, and public data needs no API keys.
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![SWR](https://img.shields.io/badge/Vercel%20SWR-v2-000000?logo=vercel&logoColor=white)](https://swr.vercel.app/)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-Built on the [Siebly](https://siebly.io) exchange SDKs. Docs: https://docs.siebly.com/ and https://docs.siebly.com/hyperliquid/ (more at [siebly.com](https://siebly.com)).
+Typed [Vercel SWR v2](https://swr.vercel.app/) key factories, fetchers, React hooks, and live Hyperliquid `useSWRSubscription` WebSocket adapters for [Hyperliquid](https://docs.siebly.com/hyperliquid/) perpetuals and 10 crypto exchanges. Zero API keys required for public market data.
 
-## Install
+Built on the 10 active TypeScript exchange SDKs maintained by [Siebly](https://siebly.io) ([siebly.com](https://siebly.com) | [docs.siebly.com](https://docs.siebly.com/)), with lazy per-exchange REST client caching, strict input validation, exchange deduplication, and per-venue timeout isolation.
+
+## Architecture
+
+```
+React UI / Server Fetcher
+  |
+  +--> cryptoSwrKeys.*                (typed SWR v2 tuple key factories)
+  +--> useOrderBook / useCrossExchangeSpread / useHyperliquidPerps / ...
+  +--> useHyperliquidMidsStream / useHyperliquidL2BookStream (swr/subscription)
+  |
+  v
+src/clients.ts (lazy per-exchange public Siebly REST client cache)
+src/streams.ts (@siebly/hyperliquid-api WebsocketClient with auto-cleanup)
+  |
+  v
+10 Active Siebly TypeScript SDKs (no hardcoded URLs, no raw fetch)
+  Hyperliquid | Binance | Bybit | OKX | Bitget | KuCoin | Gate.io | Coinbase | Kraken | HTX
+```
+
+## Supported Exchanges and Siebly SDKs
+
+Every exchange uses its official Siebly TypeScript SDK directly for transport, endpoint routing, and typed responses:
+
+| Exchange | ID | Market Format | Siebly SDK (npm) | GitHub Repository |
+| --- | --- | --- | --- | --- |
+| Hyperliquid | `hyperliquid` | `BTC-PERP` | [`@siebly/hyperliquid-api`](https://www.npmjs.com/package/@siebly/hyperliquid-api) | [`sieblyio/hyperliquid-api`](https://github.com/sieblyio/hyperliquid-api) |
+| Binance | `binance` | `BTCUSDT` | [`binance`](https://www.npmjs.com/package/binance) | [`tiagosiebler/binance`](https://github.com/tiagosiebler/binance) |
+| Bybit | `bybit` | `BTCUSDT` | [`bybit-api`](https://www.npmjs.com/package/bybit-api) | [`tiagosiebler/bybit-api`](https://github.com/tiagosiebler/bybit-api) |
+| OKX | `okx` | `BTC-USDT` | [`okx-api`](https://www.npmjs.com/package/okx-api) | [`tiagosiebler/okx-api`](https://github.com/tiagosiebler/okx-api) |
+| Bitget | `bitget` | `BTCUSDT` | [`bitget-api`](https://www.npmjs.com/package/bitget-api) | [`tiagosiebler/bitget-api`](https://github.com/tiagosiebler/bitget-api) |
+| KuCoin | `kucoin` | `BTC-USDT` | [`kucoin-api`](https://www.npmjs.com/package/kucoin-api) | [`tiagosiebler/kucoin-api`](https://github.com/tiagosiebler/kucoin-api) |
+| Gate.io | `gateio` | `BTC_USDT` | [`gateio-api`](https://www.npmjs.com/package/gateio-api) | [`tiagosiebler/gateio-api`](https://github.com/tiagosiebler/gateio-api) |
+| Coinbase | `coinbase` | `BTC-USD` | [`coinbase-api`](https://www.npmjs.com/package/coinbase-api) | [`tiagosiebler/coinbase-api`](https://github.com/tiagosiebler/coinbase-api) |
+| Kraken | `kraken` | `XBTUSD` | [`@siebly/kraken-api`](https://www.npmjs.com/package/@siebly/kraken-api) | [`sieblyio/kraken-api`](https://github.com/sieblyio/kraken-api) |
+| HTX | `htx` | `btcusdt` | [`@siebly/htx-api`](https://www.npmjs.com/package/@siebly/htx-api) | [`sieblyio/htx-api`](https://github.com/sieblyio/htx-api) |
+
+Full SDK guides and reference docs: [docs.siebly.com](https://docs.siebly.com/) and [docs.siebly.com/hyperliquid/](https://docs.siebly.com/hyperliquid/).
+
+## Quick Start
 
 ```bash
-npm install swr-crypto-market-hooks swr react
+git clone https://github.com/harbourlark/swr-crypto-market-hooks.git
+cd swr-crypto-market-hooks
+npm install
+npm run typecheck
+npm run smoke
 ```
 
-`swr` is a peer dependency. `react` is only needed for the `/react` entry point. Node 20 or newer.
+The live smoke suite verifies all 10 exchanges against mainnet, confirms lazy client cache reuse, checks input validation, and opens and cleanly tears down live Hyperliquid `allMids` and `l2Book` WebSocket subscriptions.
 
-## Exchanges
+## React Hooks (`swr-crypto-market-hooks/react`)
 
-| Venue | SDK |
-| --- | --- |
-| Hyperliquid | [@siebly/hyperliquid-api](https://github.com/sieblyio/hyperliquid-api) |
-| Binance | [binance](https://github.com/sieblyio/binance) |
-| Bybit | [bybit-api](https://github.com/sieblyio/bybit-api) |
-| OKX | [okx-api](https://github.com/sieblyio/okx-api) |
-| Bitget | [bitget-api](https://github.com/sieblyio/bitget-api) |
-| KuCoin | [kucoin-api](https://github.com/sieblyio/kucoin-api) |
-| Gate.io | [gateio-api](https://github.com/sieblyio/gateio-api) |
-| Coinbase | [coinbase-api](https://github.com/sieblyio/coinbase-api) |
-| Kraken | [@siebly/kraken-api](https://github.com/sieblyio/kraken-api) |
-| HTX | [@siebly/htx-api](https://github.com/sieblyio/htx-api) |
-
-Every exchange response is normalised into the same order book shape (`bids`, `asks`, `spreadBps`, top-of-book depth in USD), so you can compare venues without learning ten response formats. Pass a base asset such as `BTC`; each SDK call maps it to the venue's own market name (`BTCUSDT`, `BTC-USDT`, `BTC_USDT`, `XBTUSD`, `btcusdt`).
-
-## Entry points
-
-- `swr-crypto-market-hooks`: key factories, fetchers, and SWRSubscription adapters. No React needed, so it works in Node scripts, route handlers, and server components.
-- `swr-crypto-market-hooks/react`: `CryptoSwrProvider`, `useSWR` hooks, and `useSWRSubscription` stream hooks.
-
-## Keys and fetchers
-
-```ts
-import {
-  cryptoSwrKeys,
-  fetchCrossExchangeSpreadByKey,
-  fetchHyperliquidPerpsByKey,
-} from 'swr-crypto-market-hooks';
-
-const spreadKey = cryptoSwrKeys.spread('BTC');
-const spread = await fetchCrossExchangeSpreadByKey(spreadKey);
-console.log(spread.bestBidExchange, spread.bestAskExchange, spread.crossExchangeSpreadBps);
-
-const perps = await fetchHyperliquidPerpsByKey(cryptoSwrKeys.hyperliquidPerps(10));
-```
-
-Key factories normalise symbols and sort lists, so `spread('btc', ['okx', 'binance'])` and `spread('BTC', ['binance', 'okx'])` serialise to the same SWR key and share one cache entry.
-
-| Key | Fetcher | Data |
-| --- | --- | --- |
-| `cryptoSwrKeys.exchangeCatalog()` | `getExchangeCatalog` | The 10 exchanges and their SDKs |
-| `cryptoSwrKeys.orderBook(exchange, symbol, depth?)` | `fetchOrderBookByKey` | Normalised order book for one venue |
-| `cryptoSwrKeys.spread(symbol, exchanges?)` | `fetchCrossExchangeSpreadByKey` | Top of book per venue, best bid and ask venue, cross-venue spread |
-| `cryptoSwrKeys.hyperliquidPerps(limit?)` | `fetchHyperliquidPerpsByKey` | Hyperliquid perps with mark price, funding APR, and open interest |
-| `cryptoSwrKeys.hyperliquidCandles(coin, interval?, limit?)` | `fetchHyperliquidCandlesByKey` | Hyperliquid candles |
-| `cryptoSwrKeys.hyperliquidAccount(address)` | `fetchHyperliquidAccountByKey` | Read-only clearinghouse summary; rejects invalid addresses |
-| `cryptoSwrKeys.hyperliquidMids(coins?)` | `subscribeHyperliquidMids()` | Live allMids stream |
-| `cryptoSwrKeys.hyperliquidL2Book(coin, depth?)` | `subscribeHyperliquidL2Book()` | Live l2Book stream |
-
-The positional fetchers `fetchOrderBook`, `fetchCrossExchangeSpread`, `fetchHyperliquidPerps`, `fetchHyperliquidCandles`, and `fetchHyperliquidAccount` are exported too, if you want to call them without a key.
-
-## React hooks
+Wrap your tree with `CryptoSwrProvider` to apply sensible market-data SWR defaults (`dedupingInterval: 2000`, `keepPreviousData: true`, `revalidateOnFocus: false`, `revalidateOnReconnect: true`), then consume REST hooks and live Hyperliquid WebSocket hooks:
 
 ```tsx
 import {
@@ -73,80 +68,118 @@ import {
   useCrossExchangeSpread,
   useHyperliquidL2BookStream,
   useHyperliquidMidsStream,
+  useHyperliquidPerps,
 } from 'swr-crypto-market-hooks/react';
 
-function BtcPanel() {
-  const spread = useCrossExchangeSpread('BTC');
-  const mids = useHyperliquidMidsStream(['BTC', 'ETH']);
-  const book = useHyperliquidL2BookStream('BTC', 10);
+function MarketBoard() {
+  const { data: spread } = useCrossExchangeSpread('BTC');
+  const { data: perps } = useHyperliquidPerps(10);
+  const { data: mids } = useHyperliquidMidsStream(['BTC', 'ETH', 'SOL', 'HYPE']);
+  const { data: liveBook } = useHyperliquidL2BookStream('BTC', 10);
 
-  if (!spread.data) return <p>Loading</p>;
   return (
-    <p>
-      Cross-venue spread {spread.data.crossExchangeSpreadBps} bps, HL mid {mids.data?.mids.BTC}, HL bid{' '}
-      {book.data?.bids[0]?.price}
-    </p>
+    <section>
+      <h2>BTC Cross-Exchange Spread ({spread?.tickers.length ?? 0}/10 venues)</h2>
+      <p>
+        Best bid: {spread?.bestBidExchange} @ {spread?.bestBidPrice} | Best ask:{' '}
+        {spread?.bestAskExchange} @ {spread?.bestAskPrice}
+      </p>
+      <p>Live Hyperliquid BTC mid: {mids?.mids.BTC ?? 'connecting...'}</p>
+      <p>Live Hyperliquid L2 spread: {liveBook?.spreadBps ?? '-'} bps</p>
+      <p>Top Hyperliquid perp by OI: {perps?.[0]?.coin}</p>
+    </section>
   );
 }
 
-export default function App() {
+export function App() {
   return (
     <CryptoSwrProvider>
-      <BtcPanel />
+      <MarketBoard />
     </CryptoSwrProvider>
   );
 }
 ```
 
-Hooks:
+## Framework-Agnostic Key Factories, Fetchers, and Subscriptions
 
-- `useExchangeCatalog()`
-- `useOrderBook(exchange, symbol, depth?)`, refreshes every 5 s
-- `useCrossExchangeSpread(symbol, exchanges?)`, refreshes every 10 s
-- `useHyperliquidPerps(limit?)`, refreshes every 15 s
-- `useHyperliquidCandles(coin, interval?, limit?)`, refreshes every 30 s
-- `useHyperliquidAccount(address?)`, skips the request when the address is missing or invalid
-- `useHyperliquidMidsStream(coins?)`
-- `useHyperliquidL2BookStream(coin, depth?)`
-
-Each hook accepts an optional SWR config as its last argument, so you can change `refreshInterval` or add `onError` per call. `CryptoSwrProvider` is an `SWRConfig` wrapper with market-data defaults: a 2 s dedupe window, three retries, no revalidation on window focus, and `keepPreviousData`.
-
-## Live streams outside React
-
-`subscribeHyperliquidMids()` and `subscribeHyperliquidL2Book()` return functions that match the `SWRSubscription` signature from `swr/subscription`. Call them yourself if you want the ticks in a script:
+The root entry point (`swr-crypto-market-hooks`) has no runtime React dependency and works in Node.js scripts, API routes, and server prefetching:
 
 ```ts
-import { cryptoSwrKeys, subscribeHyperliquidMids } from 'swr-crypto-market-hooks';
+import {
+  cryptoSwrKeys,
+  fetchCrossExchangeSpread,
+  fetchHyperliquidCandles,
+  fetchOrderBookByKey,
+  publicClientCacheSize,
+} from 'swr-crypto-market-hooks';
 
-const unsubscribe = subscribeHyperliquidMids()(cryptoSwrKeys.hyperliquidMids(['BTC']), {
-  next: (err, data) => {
-    if (err) console.error(err);
-    else if (data && typeof data !== 'function') console.log(data.mids.BTC);
-  },
+const key = cryptoSwrKeys.orderBook('hyperliquid', 'BTC', 10);
+const book = await fetchOrderBookByKey(key);
+
+const spread = await fetchCrossExchangeSpread('ETH', {
+  exchanges: ['hyperliquid', 'binance', 'bybit', 'okx', 'coinbase'],
+  timeoutMs: 8_000,
 });
 
-setTimeout(() => {
-  if (typeof unsubscribe === 'function') unsubscribe();
-}, 30_000);
+const candles = await fetchHyperliquidCandles('BTC', '1h', 24);
+console.log({
+  hlSpreadBps: book.spreadBps,
+  venuesResponded: spread.tickers.length,
+  candles: candles.length,
+  cachedClients: publicClientCacheSize(),
+});
 ```
 
-Both adapters open a WebSocket through `@siebly/hyperliquid-api` and close it, and remove its listeners, when unsubscribed. The React stream hooks do this automatically when the last component using a key unmounts. Hyperliquid pushes allMids roughly every 10 to 15 seconds, while l2Book updates arrive more often.
+## API Surface
 
-## API key security
+### Keys (`cryptoSwrKeys`)
+- `cryptoSwrKeys.exchangeCatalog()`
+- `cryptoSwrKeys.orderBook(exchange, symbol, depth?)`
+- `cryptoSwrKeys.spread(symbol, exchanges?)` (deduplicates and sorts exchange IDs for stable cache keys)
+- `cryptoSwrKeys.hyperliquidPerps(limit?)`
+- `cryptoSwrKeys.hyperliquidCandles(coin, interval?, limit?)`
+- `cryptoSwrKeys.hyperliquidAccount(address)`
+- `cryptoSwrKeys.hyperliquidMids(coins?)`
+- `cryptoSwrKeys.hyperliquidL2Book(coin, depth?)`
 
-Everything here uses public endpoints. If you extend it with private endpoints:
+### Fetchers and Utilities
+- `fetchOrderBook(exchange, symbol, depth?)`
+- `fetchCrossExchangeSpread(symbol, exchangesOrOptions?)` (accepts an `ExchangeId[]` or `{ exchanges?, timeoutMs? }`)
+- `fetchHyperliquidPerps({ limit?, sort? }?)`
+- `fetchHyperliquidCandles(coin, interval?, limit?)`
+- `fetchHyperliquidAccount(address)`
+- `getPublicClient(exchange)`, `getHyperliquidClient()`, `publicClientCacheSize()`, `clearClientCache()`
+- `subscribeHyperliquidMids(options?)`, `subscribeHyperliquidL2Book(options?)`
 
-- Keep exchange API keys strictly server-side, behind an API route or BFF. Never ship them in a browser bundle; your React hooks should call your own backend.
-- Enforce strict IP whitelists on every key.
-- Grant only the minimum permissions needed (read-only where possible, never withdrawals unless essential).
-- On Hyperliquid, use dedicated API/agent wallets rather than your main wallet key.
+### React Hooks (`/react`)
+- `CryptoSwrProvider`, `cryptoSwrDefaults`
+- `useExchangeCatalog`
+- `useOrderBook`
+- `useCrossExchangeSpread`
+- `useHyperliquidPerps`
+- `useHyperliquidCandles`
+- `useHyperliquidAccount`
+- `useHyperliquidMidsStream`
+- `useHyperliquidL2BookStream`
 
-## Scripts
+## Security and API Key Hygiene
 
-- `npm run typecheck`: strict TypeScript with `noUncheckedIndexedAccess`
-- `npm run build`: compile to `dist/`
-- `npm run smoke`: live mainnet checks with no API keys, covering all 10 exchanges, Hyperliquid perps, candles, account lookup, key serialisation, and both WebSocket subscriptions
+This package only calls read-only public market data endpoints and needs no API keys. If you extend it with authenticated Siebly SDK endpoints in a backend service:
 
-## Licence
+- Apply strict IP whitelists on every exchange API key.
+- Grant only the minimum permissions required for your workload (never enable withdrawal permissions on trading or data keys).
+- On Hyperliquid, use a dedicated API wallet rather than your main wallet private key, and keep signing keys strictly server-side.
+
+See [SECURITY.md](./SECURITY.md) for details.
+
+## Related Starters
+
+- [`harbourlark/tanstack-crypto-query`](https://github.com/harbourlark/tanstack-crypto-query) (TanStack Query v5 hooks and key factories for 10 exchanges)
+- [`harbourlark/zustand-crypto-market-store`](https://github.com/harbourlark/zustand-crypto-market-store) (Zustand v5 store + live Hyperliquid WebSocket slice)
+- [`harbourlark/recharts-crypto-live`](https://github.com/harbourlark/recharts-crypto-live) (React 19 + Recharts live Hyperliquid and 10-exchange dashboard)
+- [`harbourlark/nextjs-crypto-dashboard`](https://github.com/harbourlark/nextjs-crypto-dashboard) (Next.js App Router dashboard across all 10 Siebly SDKs)
+- [`harbourlark/hyperliquid-api-mcp`](https://github.com/harbourlark/hyperliquid-api-mcp) (Hyperliquid MCP server built on `@siebly/hyperliquid-api`)
+
+## License
 
 MIT

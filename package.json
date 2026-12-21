@@ -1,7 +1,8 @@
 {
   "name": "swr-crypto-market-hooks",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Typed Vercel SWR v2 key factories, fetchers, React hooks, and live Hyperliquid WebSocket subscriptions for Hyperliquid perpetuals and 10 crypto exchanges. No API keys needed.",
+  "author": "harbourlark",
   "type": "module",
   "license": "MIT",
   "main": "./dist/index.js",
@@ -19,25 +20,38 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "smoke": "npm run build && node dist/smoke.js"
+    "smoke": "npm run build && node dist/smoke.js",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "keywords": [
     "swr",
     "vercel-swr",
+    "swr-subscription",
     "react",
-    "hooks",
+    "react-hooks",
     "typescript",
     "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-typescript-sdk",
+    "hyperliquid-javascript-sdk",
+    "binance-api",
+    "binance-typescript-sdk",
+    "crypto-exchange-api",
     "crypto",
     "websocket",
+    "orderbook",
     "market-data",
-    "binance",
     "bybit",
     "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
     "coinbase",
     "kraken",
     "htx",
-    "trading"
+    "perpetuals",
+    "siebly"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -71,13 +85,18 @@
     "typescript": "^5.8.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/smoke.*",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/harbourlark/swr-crypto-market-hooks.git"
   },
-  "homepage": "https://docs.siebly.com/",
+  "homepage": "https://github.com/harbourlark/swr-crypto-market-hooks#readme",
   "bugs": {
     "url": "https://github.com/harbourlark/swr-crypto-market-hooks/issues"
   }
