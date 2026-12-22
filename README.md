@@ -37,13 +37,13 @@ Every exchange uses its official Siebly TypeScript SDK directly for transport, e
 | Exchange | ID | Market Format | Siebly SDK (npm) | GitHub Repository |
 | --- | --- | --- | --- | --- |
 | Hyperliquid | `hyperliquid` | `BTC-PERP` | [`@siebly/hyperliquid-api`](https://www.npmjs.com/package/@siebly/hyperliquid-api) | [`sieblyio/hyperliquid-api`](https://github.com/sieblyio/hyperliquid-api) |
-| Binance | `binance` | `BTCUSDT` | [`binance`](https://www.npmjs.com/package/binance) | [`tiagosiebler/binance`](https://github.com/tiagosiebler/binance) |
-| Bybit | `bybit` | `BTCUSDT` | [`bybit-api`](https://www.npmjs.com/package/bybit-api) | [`tiagosiebler/bybit-api`](https://github.com/tiagosiebler/bybit-api) |
-| OKX | `okx` | `BTC-USDT` | [`okx-api`](https://www.npmjs.com/package/okx-api) | [`tiagosiebler/okx-api`](https://github.com/tiagosiebler/okx-api) |
-| Bitget | `bitget` | `BTCUSDT` | [`bitget-api`](https://www.npmjs.com/package/bitget-api) | [`tiagosiebler/bitget-api`](https://github.com/tiagosiebler/bitget-api) |
-| KuCoin | `kucoin` | `BTC-USDT` | [`kucoin-api`](https://www.npmjs.com/package/kucoin-api) | [`tiagosiebler/kucoin-api`](https://github.com/tiagosiebler/kucoin-api) |
-| Gate.io | `gateio` | `BTC_USDT` | [`gateio-api`](https://www.npmjs.com/package/gateio-api) | [`tiagosiebler/gateio-api`](https://github.com/tiagosiebler/gateio-api) |
-| Coinbase | `coinbase` | `BTC-USD` | [`coinbase-api`](https://www.npmjs.com/package/coinbase-api) | [`tiagosiebler/coinbase-api`](https://github.com/tiagosiebler/coinbase-api) |
+| Binance | `binance` | `BTCUSDT` | [`binance`](https://www.npmjs.com/package/binance) | [`tiagosiebler/binance`](https://github.com/sieblyio/binance) |
+| Bybit | `bybit` | `BTCUSDT` | [`bybit-api`](https://www.npmjs.com/package/bybit-api) | [`tiagosiebler/bybit-api`](https://github.com/sieblyio/bybit-api) |
+| OKX | `okx` | `BTC-USDT` | [`okx-api`](https://www.npmjs.com/package/okx-api) | [`tiagosiebler/okx-api`](https://github.com/sieblyio/okx-api) |
+| Bitget | `bitget` | `BTCUSDT` | [`bitget-api`](https://www.npmjs.com/package/bitget-api) | [`tiagosiebler/bitget-api`](https://github.com/sieblyio/bitget-api) |
+| KuCoin | `kucoin` | `BTC-USDT` | [`kucoin-api`](https://www.npmjs.com/package/kucoin-api) | [`tiagosiebler/kucoin-api`](https://github.com/sieblyio/kucoin-api) |
+| Gate.io | `gateio` | `BTC_USDT` | [`gateio-api`](https://www.npmjs.com/package/gateio-api) | [`tiagosiebler/gateio-api`](https://github.com/sieblyio/gateio-api) |
+| Coinbase | `coinbase` | `BTC-USD` | [`coinbase-api`](https://www.npmjs.com/package/coinbase-api) | [`tiagosiebler/coinbase-api`](https://github.com/sieblyio/coinbase-api) |
 | Kraken | `kraken` | `XBTUSD` | [`@siebly/kraken-api`](https://www.npmjs.com/package/@siebly/kraken-api) | [`sieblyio/kraken-api`](https://github.com/sieblyio/kraken-api) |
 | HTX | `htx` | `btcusdt` | [`@siebly/htx-api`](https://www.npmjs.com/package/@siebly/htx-api) | [`sieblyio/htx-api`](https://github.com/sieblyio/htx-api) |
 
