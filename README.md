@@ -1,5 +1,6 @@
 # swr-crypto-market-hooks
 
+[![npm](https://img.shields.io/npm/v/swr-crypto-market-hooks.svg)](https://www.npmjs.com/package/swr-crypto-market-hooks)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![SWR](https://img.shields.io/badge/Vercel%20SWR-v2-000000?logo=vercel&logoColor=white)](https://swr.vercel.app/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
